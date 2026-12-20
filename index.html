@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMCSA Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>FMCSA Dashboard</h1>
+  <p>Carriers, brokers/forwarders and shippers. Search by DOT, MC or any field.</p>
+</header>
+<main>
+  <div class="controls">
+    <select id="dataset">
+      <option value="carriers">Carriers (FMCSA)</option>
+      <option value="brokers">Brokers & Forwarders</option>
+      <option value="shippers">Shippers</option>
+    </select>
+    <input id="search" type="text" placeholder="Search any field (DOT, MC, name, city, phone, email...)">
+    <button id="clear">Clear</button>
+    <span id="count"></span>
+  </div>
+  <div class="layout">
+    <div class="tablewrap">
+      <table id="table">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <aside id="detail" class="detail">Select a row to see full details.</aside>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
