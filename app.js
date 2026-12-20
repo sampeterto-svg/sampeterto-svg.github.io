@@ -45,6 +45,40 @@ function rowMatches(row, q) {
   return hay.includes(q.toLowerCase());
 }
 
+function sevenDaysAgoStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 7);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}${m}${day}`;
+}
+
+function recordDateStr(row) {
+  if (row.add_date) return String(row.add_date).replace(/-/g, '');
+  if (row.list_date) return String(row.list_date).replace(/-/g, '');
+  return null;
+}
+
+function isRecentRow(row) {
+  const d = recordDateStr(row);
+  if (!d) return true;
+  return d >= sevenDaysAgoStr();
+}
+
+function applyFilters() {
+  const q = document.getElementById('search').value.trim();
+  const showAll = document.getElementById('showAll').checked;
+  if (q) {
+    state.filtered = state.data.filter(r => rowMatches(r, q));
+  } else if (showAll) {
+    state.filtered = state.data;
+  } else {
+    state.filtered = state.data.filter(isRecentRow);
+  }
+  renderTable();
+}
+
 async function loadData(name) {
   if (name === 'carriers') {
     const r = await fetch('data/carriers.json');
@@ -103,22 +137,17 @@ function showDetail(row, tr) {
 async function initDataset(name) {
   state.dataset = name;
   state.data = await loadData(name);
-  state.filtered = state.data;
-  renderTable();
+  applyFilters();
   document.getElementById('detail').innerHTML = 'Select a row to see full details.';
 }
 
 document.getElementById('dataset').addEventListener('change', e => initDataset(e.target.value));
-document.getElementById('search').addEventListener('input', e => {
-  const q = e.target.value.trim();
-  state.filtered = state.data.filter(r => rowMatches(r, q));
-  renderTable();
-});
+document.getElementById('search').addEventListener('input', () => applyFilters());
 document.getElementById('clear').addEventListener('click', () => {
   document.getElementById('search').value = '';
-  state.filtered = state.data;
-  renderTable();
+  applyFilters();
 });
+document.getElementById('showAll').addEventListener('change', () => applyFilters());
 
 document.getElementById('lookupBtn').addEventListener('click', async () => {
   const usdot = document.getElementById('usdotLookup').value.trim();
