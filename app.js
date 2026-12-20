@@ -157,11 +157,12 @@ function escapeHtml(s) {
 }
 
 function showDetail(row, tr) {
+  state.selected = row;
   document.querySelectorAll('#table tbody tr').forEach(r => r.classList.remove('selected'));
   if (tr) tr.classList.add('selected');
   const detail = document.getElementById('detail');
   const title = row.legal_name || row.shipper_name || row.dba_name || 'Record';
-  let html = `<h3>${escapeHtml(title)}</h3><div class="kv">`;
+  let html = `<h3>${escapeHtml(title)} <button class="copyBtn" onclick="copyRecord()">Copy record</button></h3><div class="kv">`;
   for (const k of Object.keys(row)) {
     const v = flattenValue(row[k]);
     if (v === '') continue;
@@ -169,6 +170,20 @@ function showDetail(row, tr) {
   }
   html += '</div>';
   detail.innerHTML = html;
+}
+
+function copyRecord() {
+  if (!state.selected) return;
+  const text = Object.keys(state.selected).map(k => `${k}: ${flattenValue(state.selected[k])}`).join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById('lookupStatus').textContent = 'Record copied.';
+    }).catch(() => {
+      window.prompt('Copy this record:', text);
+    });
+  } else {
+    window.prompt('Copy this record:', text);
+  }
 }
 
 async function initDataset(name) {

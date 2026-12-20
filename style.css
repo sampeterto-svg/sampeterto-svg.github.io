@@ -9,6 +9,8 @@ main { padding: 16px 20px; }
 .lookup button { padding: 8px 14px; border: 0; border-radius: 6px; background: #059669; color: #fff; cursor: pointer; }
 .lookup button:hover { background: #047857; }
 #lookupStatus { font-size: 13px; color: #4b5563; }
+.copyBtn { padding: 4px 10px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; font-size: 12px; margin-left: 8px; }
+.copyBtn:hover { background: #1d4ed8; }
 .toggle { font-size: 13px; color: #4b5563; display: inline-flex; align-items: center; gap: 4px; }
 #timeFilter, #fromDate, #toDate { padding: 7px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }
 .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
