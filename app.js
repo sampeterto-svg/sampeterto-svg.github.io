@@ -90,14 +90,13 @@ function cutoffForPreset(value) {
 
 function applyFilters() {
   const q = document.getElementById('search').value.trim();
-  const showAll = document.getElementById('showAll').checked;
   const timeVal = document.getElementById('timeFilter').value;
   if (q) {
     state.filtered = state.data.filter(r => rowMatches(r, q));
     renderTable();
     return;
   }
-  if (showAll || timeVal === 'all') {
+  if (timeVal === 'all') {
     state.filtered = state.data;
     renderTable();
     return;
@@ -184,7 +183,6 @@ document.getElementById('clear').addEventListener('click', () => {
   document.getElementById('search').value = '';
   applyFilters();
 });
-document.getElementById('showAll').addEventListener('change', () => applyFilters());
 document.getElementById('timeFilter').addEventListener('change', () => applyFilters());
 
 
