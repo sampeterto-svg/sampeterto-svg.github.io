@@ -156,6 +156,28 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+const DETAIL_PRIORITY = [
+  'usdot', 'mc_number', 'legal_name', 'dba_name', 'email', 'phone',
+  'address', 'street_address', 'city', 'state', 'zip', 'country',
+  'power_units', 'truck_units', 'bus_units', 'list_type',
+  'list_date', 'add_date', 'status', 'mc_status', 'class',
+  'carrier_operation', 'mcs150_date', 'cargo',
+  'shipper_name', 'paca_number', 'commodity', 'equipment', 'source', 'note'
+];
+
+const DETAIL_LABELS = {
+  usdot: 'USDOT', mc_number: 'MC Number', legal_name: 'Legal Name (Official)',
+  dba_name: 'DBA Name', email: 'Email', phone: 'Phone',
+  address: 'Address', street_address: 'Address', city: 'City', state: 'State',
+  zip: 'ZIP', country: 'Country', power_units: 'Power Units',
+  truck_units: 'Truck Units', bus_units: 'Bus Units', list_type: 'Type',
+  list_date: 'FMCSA Date', add_date: 'Date Added', status: 'Status',
+  mc_status: 'MC Status', class: 'Class', carrier_operation: 'Operation',
+  mcs150_date: 'MCS-150 Date', cargo: 'Cargo', shipper_name: 'Shipper Name',
+  paca_number: 'PACA Number', commodity: 'Commodity', equipment: 'Equipment',
+  source: 'Source', note: 'Note'
+};
+
 function showDetail(row, tr) {
   state.selected = row;
   document.querySelectorAll('#table tbody tr').forEach(r => r.classList.remove('selected'));
@@ -163,10 +185,21 @@ function showDetail(row, tr) {
   const detail = document.getElementById('detail');
   const title = row.legal_name || row.shipper_name || row.dba_name || 'Record';
   let html = `<h3>${escapeHtml(title)} <button class="copyBtn" onclick="copyRecord()">Copy record</button></h3><div class="kv">`;
+  const seen = new Set();
+  const orderedKeys = [];
+  for (const k of DETAIL_PRIORITY) {
+    if (k in row) { orderedKeys.push(k); seen.add(k); }
+  }
   for (const k of Object.keys(row)) {
-    const v = flattenValue(row[k]);
+    if (!seen.has(k)) orderedKeys.push(k);
+  }
+  for (const k of orderedKeys) {
+    let v;
+    if (Array.isArray(row[k])) v = row[k].map(flattenValue).filter(Boolean).join(', ');
+    else v = flattenValue(row[k]);
     if (v === '') continue;
-    html += `<div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div>`;
+    const label = DETAIL_LABELS[k] || k;
+    html += `<div class="k">${escapeHtml(label)}</div><div class="v">${escapeHtml(v)}</div>`;
   }
   html += '</div>';
   detail.innerHTML = html;
