@@ -16,7 +16,8 @@ from pathlib import Path
 import requests
 
 CENSUS_API = "https://data.transportation.gov/resource/az4n-8mr2.json"
-DATA_DIR = Path(__file__).resolve().parent / "site" / "data"
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "site" / "data" if (ROOT / "site" / "data").is_dir() else ROOT / "data"
 PAGE_SIZE = 5000
 
 
