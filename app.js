@@ -4,6 +4,7 @@ const COLUMNS = {
   carriers: [
     { key: 'usdot', label: 'USDOT' },
     { key: 'mc_number', label: 'MC' },
+    { key: 'list_date', label: 'Date' },
     { key: 'legal_name', label: 'Legal Name' },
     { key: 'city', label: 'City' },
     { key: 'state', label: 'ST' },
@@ -14,6 +15,7 @@ const COLUMNS = {
   brokers: [
     { key: 'usdot', label: 'USDOT' },
     { key: 'mc_number', label: 'MC' },
+    { key: 'list_date', label: 'Date' },
     { key: 'legal_name', label: 'Legal Name' },
     { key: 'list_type', label: 'Type' },
     { key: 'city', label: 'City' },
@@ -90,8 +92,6 @@ function applyFilters() {
   const q = document.getElementById('search').value.trim();
   const showAll = document.getElementById('showAll').checked;
   const timeVal = document.getElementById('timeFilter').value;
-  const fromDate = toCompactDate(document.getElementById('fromDate').value);
-  const toDate = toCompactDate(document.getElementById('toDate').value);
   if (q) {
     state.filtered = state.data.filter(r => rowMatches(r, q));
     renderTable();
@@ -99,15 +99,6 @@ function applyFilters() {
   }
   if (showAll || timeVal === 'all') {
     state.filtered = state.data;
-    renderTable();
-    return;
-  }
-  if (fromDate && toDate) {
-    state.filtered = state.data.filter(r => {
-      const d = recordDateStr(r);
-      if (!d) return true;
-      return d >= fromDate && d <= toDate;
-    });
     renderTable();
     return;
   }
@@ -195,8 +186,7 @@ document.getElementById('clear').addEventListener('click', () => {
 });
 document.getElementById('showAll').addEventListener('change', () => applyFilters());
 document.getElementById('timeFilter').addEventListener('change', () => applyFilters());
-document.getElementById('fromDate').addEventListener('change', () => applyFilters());
-document.getElementById('toDate').addEventListener('change', () => applyFilters());
+
 
 document.getElementById('lookupBtn').addEventListener('click', async () => {
   const usdot = document.getElementById('usdotLookup').value.trim();
