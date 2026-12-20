@@ -4,6 +4,11 @@ header { background: #1e3a8a; color: #fff; padding: 16px 20px; }
 header h1 { margin: 0 0 4px; font-size: 22px; }
 header p { margin: 0; opacity: .85; font-size: 14px; }
 main { padding: 16px 20px; }
+.lookup { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.lookup input { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; min-width: 220px; }
+.lookup button { padding: 8px 14px; border: 0; border-radius: 6px; background: #059669; color: #fff; cursor: pointer; }
+.lookup button:hover { background: #047857; }
+#lookupStatus { font-size: 13px; color: #4b5563; }
 .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .controls select, .controls input { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
 .controls input { min-width: 320px; flex: 1; }

@@ -120,4 +120,22 @@ document.getElementById('clear').addEventListener('click', () => {
   renderTable();
 });
 
+document.getElementById('lookupBtn').addEventListener('click', async () => {
+  const usdot = document.getElementById('usdotLookup').value.trim();
+  const status = document.getElementById('lookupStatus');
+  if (!usdot) { status.textContent = 'Enter a USDOT number.'; return; }
+  status.textContent = 'Fetching...';
+  try {
+    const url = 'https://data.transportation.gov/resource/az4n-8mr2.json?$where=dot_number=%27' + encodeURIComponent(usdot) + '%27';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    if (!data || !data.length) { status.textContent = 'No record found.'; return; }
+    showDetail(data[0], null);
+    status.textContent = 'Loaded from FMCSA Census.';
+  } catch (e) {
+    status.textContent = 'Lookup failed: ' + e.message;
+  }
+});
+
 initDataset('carriers');
