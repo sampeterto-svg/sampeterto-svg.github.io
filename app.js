@@ -1,0 +1,123 @@
+const state = { dataset: 'carriers', data: [], filtered: [], selected: null };
+
+const COLUMNS = {
+  carriers: [
+    { key: 'usdot', label: 'USDOT' },
+    { key: 'mc_number', label: 'MC' },
+    { key: 'legal_name', label: 'Legal Name' },
+    { key: 'city', label: 'City' },
+    { key: 'state', label: 'ST' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'email', label: 'Email' },
+    { key: 'status', label: 'Status' },
+  ],
+  brokers: [
+    { key: 'usdot', label: 'USDOT' },
+    { key: 'mc_number', label: 'MC' },
+    { key: 'legal_name', label: 'Legal Name' },
+    { key: 'list_type', label: 'Type' },
+    { key: 'city', label: 'City' },
+    { key: 'state', label: 'ST' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'email', label: 'Email' },
+  ],
+  shippers: [
+    { key: 'shipper_name', label: 'Shipper' },
+    { key: 'city', label: 'City' },
+    { key: 'state', label: 'ST' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'email', label: 'Email' },
+    { key: 'commodity', label: 'Commodity' },
+    { key: 'equipment', label: 'Equipment' },
+  ],
+};
+
+function flattenValue(v) {
+  if (v === null || v === undefined) return '';
+  if (Array.isArray(v)) return v.map(flattenValue).join(' ');
+  if (typeof v === 'object') return Object.values(v).map(flattenValue).join(' ');
+  return String(v);
+}
+
+function rowMatches(row, q) {
+  if (!q) return true;
+  const hay = Object.values(row).map(flattenValue).join(' ').toLowerCase();
+  return hay.includes(q.toLowerCase());
+}
+
+async function loadData(name) {
+  if (name === 'carriers') {
+    const r = await fetch('data/carriers.json');
+    return r.json();
+  }
+  if (name === 'brokers') {
+    const r = await fetch('data/brokers.json');
+    return r.json();
+  }
+  if (name === 'shippers') {
+    const [a, b] = await Promise.all([
+      fetch('data/shippers1.json').then(x => x.json()),
+      fetch('data/shippers2.json').then(x => x.json()),
+    ]);
+    return a.concat(b);
+  }
+  return [];
+}
+
+function renderTable() {
+  const cols = COLUMNS[state.dataset];
+  const thead = document.querySelector('#table thead');
+  const tbody = document.querySelector('#table tbody');
+  thead.innerHTML = '<tr>' + cols.map(c => `<th>${c.label}</th>`).join('') + '</tr>';
+  tbody.innerHTML = '';
+  const rows = state.filtered.slice(0, 500);
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const tr = document.createElement('tr');
+    tr.innerHTML = cols.map(c => `<td>${escapeHtml(flattenValue(row[c.key]))}</td>`).join('');
+    tr.addEventListener('click', () => showDetail(row, tr));
+    tbody.appendChild(tr);
+  }
+  document.getElementById('count').textContent = `${state.filtered.length} / ${state.data.length} rows` + (state.filtered.length > 500 ? ' (showing first 500)' : '');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function showDetail(row, tr) {
+  document.querySelectorAll('#table tbody tr').forEach(r => r.classList.remove('selected'));
+  if (tr) tr.classList.add('selected');
+  const detail = document.getElementById('detail');
+  const title = row.legal_name || row.shipper_name || row.dba_name || 'Record';
+  let html = `<h3>${escapeHtml(title)}</h3><div class="kv">`;
+  for (const k of Object.keys(row)) {
+    const v = flattenValue(row[k]);
+    if (v === '') continue;
+    html += `<div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div>`;
+  }
+  html += '</div>';
+  detail.innerHTML = html;
+}
+
+async function initDataset(name) {
+  state.dataset = name;
+  state.data = await loadData(name);
+  state.filtered = state.data;
+  renderTable();
+  document.getElementById('detail').innerHTML = 'Select a row to see full details.';
+}
+
+document.getElementById('dataset').addEventListener('change', e => initDataset(e.target.value));
+document.getElementById('search').addEventListener('input', e => {
+  const q = e.target.value.trim();
+  state.filtered = state.data.filter(r => rowMatches(r, q));
+  renderTable();
+});
+document.getElementById('clear').addEventListener('click', () => {
+  document.getElementById('search').value = '';
+  state.filtered = state.data;
+  renderTable();
+});
+
+initDataset('carriers');
