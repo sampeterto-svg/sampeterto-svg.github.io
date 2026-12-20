@@ -76,7 +76,9 @@ function toCompactDate(s) {
 
 function cutoffForPreset(value) {
   const d = new Date();
-  if (value === '7d') d.setDate(d.getDate() - 7);
+  if (value === '1d') d.setDate(d.getDate() - 1);
+  else if (value === '3d') d.setDate(d.getDate() - 3);
+  else if (value === '7d') d.setDate(d.getDate() - 7);
   else if (value === '1m') d.setMonth(d.getMonth() - 1);
   else if (value === '2m') d.setMonth(d.getMonth() - 2);
   else if (value === '3m') d.setMonth(d.getMonth() - 3);
