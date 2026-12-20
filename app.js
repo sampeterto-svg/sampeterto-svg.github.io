@@ -90,31 +90,47 @@ function cutoffForPreset(value) {
   return `${y}${m}${day}`;
 }
 
+function sortRows(rows) {
+  const sortBy = document.getElementById('sortBy').value;
+  if (!sortBy || sortBy === 'default') return rows;
+  const arr = rows.slice();
+  const nameKey = state.dataset === 'shippers' ? 'shipper_name' : 'legal_name';
+  if (sortBy === 'name_asc' || sortBy === 'name_desc') {
+    const dir = sortBy === 'name_asc' ? 1 : -1;
+    arr.sort((a, b) => dir * String(a[nameKey] || a.dba_name || '').localeCompare(String(b[nameKey] || b.dba_name || '')));
+  } else if (sortBy === 'date_desc' || sortBy === 'date_asc') {
+    const dir = sortBy === 'date_desc' ? -1 : 1;
+    arr.sort((a, b) => dir * String(recordDateStr(a) || '').localeCompare(String(recordDateStr(b) || '')));
+  } else if (sortBy === 'usdot_asc') {
+    arr.sort((a, b) => String(a.usdot || '').localeCompare(String(b.usdot || ''), undefined, { numeric: true }));
+  } else if (sortBy === 'mc_asc') {
+    arr.sort((a, b) => String(a.mc_number || '').localeCompare(String(b.mc_number || ''), undefined, { numeric: true }));
+  }
+  return arr;
+}
+
 function applyFilters() {
   const q = document.getElementById('search').value.trim();
   const showAll = document.getElementById('showAll').checked;
   const timeVal = document.getElementById('timeFilter').value;
+  let rows;
   if (q) {
-    state.filtered = state.data.filter(r => rowMatches(r, q));
-    renderTable();
-    return;
+    rows = state.data.filter(r => rowMatches(r, q));
+  } else if (showAll || timeVal === 'all') {
+    rows = state.data;
+  } else {
+    const cutoff = cutoffForPreset(timeVal);
+    if (!cutoff) {
+      rows = state.data;
+    } else {
+      rows = state.data.filter(r => {
+        const d = recordDateStr(r);
+        if (!d) return true;
+        return d >= cutoff;
+      });
+    }
   }
-  if (showAll || timeVal === 'all') {
-    state.filtered = state.data;
-    renderTable();
-    return;
-  }
-  const cutoff = cutoffForPreset(timeVal);
-  if (!cutoff) {
-    state.filtered = state.data;
-    renderTable();
-    return;
-  }
-  state.filtered = state.data.filter(r => {
-    const d = recordDateStr(r);
-    if (!d) return true;
-    return d >= cutoff;
-  });
+  state.filtered = sortRows(rows);
   renderTable();
 }
 
@@ -236,6 +252,7 @@ document.getElementById('clear').addEventListener('click', () => {
 });
 document.getElementById('showAll').addEventListener('change', () => applyFilters());
 document.getElementById('timeFilter').addEventListener('change', () => applyFilters());
+document.getElementById('sortBy').addEventListener('change', () => applyFilters());
 
 
 document.getElementById('lookupBtn').addEventListener('click', async () => {
