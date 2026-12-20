@@ -1,0 +1,46 @@
+name: Daily FMCSA Publications
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pypdf requests
+
+      - name: Run scraper
+        run: |
+          python3 main.py --type REGISTER --no-sheet --csv daily.csv
+
+      - name: Update dashboard data (carriers and brokers)
+        run: |
+          python3 update_data.py --days 2
+
+      - name: Commit CSV and dashboard data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add daily.csv site/data/carriers.json site/data/brokers.json
+          git diff --cached --quiet || git commit -m "Daily update: FMCSA carriers and brokers"
+          git push
+
+      - name: Trigger Apps Script webhook
+        run: |
+          curl -X POST "${{ secrets.APPS_SCRIPT_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{"source": "github-actions"}'
