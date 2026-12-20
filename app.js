@@ -62,6 +62,13 @@ function recordDateStr(row) {
   return null;
 }
 
+function formatDateStr(d) {
+  if (!d) return '';
+  const s = String(d).replace(/-/g, '');
+  if (s.length !== 8) return String(d);
+  return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+}
+
 function isRecentRow(row) {
   const d = recordDateStr(row);
   if (!d) return true;
@@ -163,7 +170,10 @@ function renderTable() {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const tr = document.createElement('tr');
-    tr.innerHTML = cols.map(c => `<td>${escapeHtml(flattenValue(row[c.key]))}</td>`).join('');
+    tr.innerHTML = cols.map(c => {
+      const val = c.key === 'list_date' ? formatDateStr(recordDateStr(row)) : flattenValue(row[c.key]);
+      return `<td>${escapeHtml(val)}</td>`;
+    }).join('');
     tr.addEventListener('click', () => showDetail(row, tr));
     tbody.appendChild(tr);
   }
@@ -178,7 +188,7 @@ const DETAIL_PRIORITY = [
   'usdot', 'mc_number', 'legal_name', 'dba_name', 'email', 'phone',
   'address', 'street_address', 'city', 'state', 'zip', 'country',
   'power_units', 'truck_units', 'bus_units', 'list_type',
-  'list_date', 'add_date', 'status', 'mc_status', 'class',
+  'add_date', 'list_date', 'status', 'mc_status', 'class',
   'carrier_operation', 'mcs150_date', 'cargo',
   'shipper_name', 'paca_number', 'commodity', 'equipment', 'source', 'note'
 ];
@@ -189,7 +199,7 @@ const DETAIL_LABELS = {
   address: 'Address', street_address: 'Address', city: 'City', state: 'State',
   zip: 'ZIP', country: 'Country', power_units: 'Power Units',
   truck_units: 'Truck Units', bus_units: 'Bus Units', list_type: 'Type',
-  list_date: 'FMCSA Date', add_date: 'Date Added', status: 'Status',
+  add_date: 'FMCSA Date', list_date: 'List Date', status: 'Status',
   mc_status: 'MC Status', class: 'Class', carrier_operation: 'Operation',
   mcs150_date: 'MCS-150 Date', cargo: 'Cargo', shipper_name: 'Shipper Name',
   paca_number: 'PACA Number', commodity: 'Commodity', equipment: 'Equipment',
