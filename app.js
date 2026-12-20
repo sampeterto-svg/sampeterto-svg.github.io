@@ -66,16 +66,62 @@ function isRecentRow(row) {
   return d >= sevenDaysAgoStr();
 }
 
+function toCompactDate(s) {
+  // convert YYYY-MM-DD to YYYYMMDD
+  if (!s) return null;
+  return s.replace(/-/g, '');
+}
+
+function cutoffForPreset(value) {
+  const d = new Date();
+  if (value === '7d') d.setDate(d.getDate() - 7);
+  else if (value === '1m') d.setMonth(d.getMonth() - 1);
+  else if (value === '2m') d.setMonth(d.getMonth() - 2);
+  else if (value === '3m') d.setMonth(d.getMonth() - 3);
+  else if (value === '4m') d.setMonth(d.getMonth() - 4);
+  else return null;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}${m}${day}`;
+}
+
 function applyFilters() {
   const q = document.getElementById('search').value.trim();
   const showAll = document.getElementById('showAll').checked;
+  const timeVal = document.getElementById('timeFilter').value;
+  const fromDate = toCompactDate(document.getElementById('fromDate').value);
+  const toDate = toCompactDate(document.getElementById('toDate').value);
   if (q) {
     state.filtered = state.data.filter(r => rowMatches(r, q));
-  } else if (showAll) {
-    state.filtered = state.data;
-  } else {
-    state.filtered = state.data.filter(isRecentRow);
+    renderTable();
+    return;
   }
+  if (showAll || timeVal === 'all') {
+    state.filtered = state.data;
+    renderTable();
+    return;
+  }
+  if (fromDate && toDate) {
+    state.filtered = state.data.filter(r => {
+      const d = recordDateStr(r);
+      if (!d) return true;
+      return d >= fromDate && d <= toDate;
+    });
+    renderTable();
+    return;
+  }
+  const cutoff = cutoffForPreset(timeVal);
+  if (!cutoff) {
+    state.filtered = state.data;
+    renderTable();
+    return;
+  }
+  state.filtered = state.data.filter(r => {
+    const d = recordDateStr(r);
+    if (!d) return true;
+    return d >= cutoff;
+  });
   renderTable();
 }
 
@@ -148,6 +194,9 @@ document.getElementById('clear').addEventListener('click', () => {
   applyFilters();
 });
 document.getElementById('showAll').addEventListener('change', () => applyFilters());
+document.getElementById('timeFilter').addEventListener('change', () => applyFilters());
+document.getElementById('fromDate').addEventListener('change', () => applyFilters());
+document.getElementById('toDate').addEventListener('change', () => applyFilters());
 
 document.getElementById('lookupBtn').addEventListener('click', async () => {
   const usdot = document.getElementById('usdotLookup').value.trim();

@@ -20,7 +20,18 @@
     </select>
     <input id="search" type="text" placeholder="Search any field (DOT, MC, name, city, phone, email...)">
     <button id="clear">Clear</button>
-    <label class="toggle"><input type="checkbox" id="showAll"> Show all (not just last 7 days)</label>
+    <label class="toggle"><input type="checkbox" id="showAll"> Show all (not just filtered)</label>
+    <select id="timeFilter">
+      <option value="7d">Last 7 days</option>
+      <option value="1m">Last 1 month</option>
+      <option value="2m">Last 2 months</option>
+      <option value="3m">Last 3 months</option>
+      <option value="4m">Last 4 months</option>
+      <option value="all">All time</option>
+      <option value="custom">Custom date range</option>
+    </select>
+    <input type="date" id="fromDate" title="From date">
+    <input type="date" id="toDate" title="To date">
     <span id="count"></span>
   </div>
   <div class="lookup">
