@@ -29,6 +29,7 @@ const COLUMNS = {
     { key: 'state', label: 'ST' },
     { key: 'phone', label: 'Phone' },
     { key: 'email', label: 'Email' },
+    { key: 'verified', label: 'Verified' },
     { key: 'commodity', label: 'Commodity' },
     { key: 'equipment', label: 'Equipment' },
   ],
@@ -151,11 +152,9 @@ async function loadData(name) {
     return r.json();
   }
   if (name === 'shippers') {
-    const [a, b] = await Promise.all([
-      fetch('data/shippers1.json').then(x => x.json()),
-      fetch('data/shippers2.json').then(x => x.json()),
-    ]);
-    return a.concat(b);
+    const files = ['shippers1.json', 'shippers2.json', 'shippers3.json', 'shippers4.json'];
+    const parts = await Promise.all(files.map(f => fetch('data/' + f).then(x => x.json())));
+    return parts.flat();
   }
   return [];
 }
@@ -190,7 +189,8 @@ const DETAIL_PRIORITY = [
   'power_units', 'truck_units', 'bus_units', 'list_type',
   'add_date', 'list_date', 'status', 'mc_status', 'class',
   'carrier_operation', 'mcs150_date', 'cargo',
-  'shipper_name', 'paca_number', 'commodity', 'equipment', 'source', 'note'
+  'shipper_name', 'verified', 'paca_number', 'license_types', 'license_number',
+  'license_expires', 'commodity', 'equipment', 'source', 'note'
 ];
 
 const DETAIL_LABELS = {
@@ -203,7 +203,9 @@ const DETAIL_LABELS = {
   mc_status: 'MC Status', class: 'Class', carrier_operation: 'Operation',
   mcs150_date: 'MCS-150 Date', cargo: 'Cargo', shipper_name: 'Shipper Name',
   paca_number: 'PACA Number', commodity: 'Commodity', equipment: 'Equipment',
-  source: 'Source', note: 'Note'
+  source: 'Source', note: 'Note', verified: 'Verified',
+  license_types: 'License Types', license_number: 'License Number',
+  license_expires: 'License Expires'
 };
 
 function showDetail(row, tr) {
