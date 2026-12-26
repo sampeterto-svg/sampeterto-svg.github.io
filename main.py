@@ -15,6 +15,7 @@ Backward compatible (summarize file):
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from datetime import date, timedelta
@@ -26,6 +27,8 @@ from pypdf import PdfReader
 MOTUS_API = "https://motus.dot.gov/api/report/getSignedUrlByTypeAndDateRange"
 CENSUS_API = "https://data.transportation.gov/resource/az4n-8mr2.json"
 HEADERS = {"User-Agent": "fmcsa-dashboard-updater/1.0"}
+if os.environ.get("SOCRATA_APP_TOKEN"):
+    HEADERS["X-App-Token"] = os.environ["SOCRATA_APP_TOKEN"]
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 import time
 

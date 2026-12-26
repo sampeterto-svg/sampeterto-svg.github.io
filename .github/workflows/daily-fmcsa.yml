@@ -30,6 +30,8 @@ jobs:
 
       - name: Run scraper
         continue-on-error: true
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
         run: |
           FROM=$(date -u -d '2 days ago' +%F)
           TO=$(date -u +%F)
@@ -37,6 +39,8 @@ jobs:
 
       - name: Update carriers and brokers
         continue-on-error: true
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
         run: |
           python3 update_data.py --days 7
 
