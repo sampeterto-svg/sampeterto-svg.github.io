@@ -32,6 +32,8 @@ jobs:
         continue-on-error: true
         env:
           SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+          SOCRATA_API_KEY_ID: ${{ secrets.SOCRATA_API_KEY_ID }}
+          SOCRATA_API_KEY_SECRET: ${{ secrets.SOCRATA_API_KEY_SECRET }}
         run: |
           FROM=$(date -u -d '2 days ago' +%F)
           TO=$(date -u +%F)
@@ -41,6 +43,8 @@ jobs:
         continue-on-error: true
         env:
           SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+          SOCRATA_API_KEY_ID: ${{ secrets.SOCRATA_API_KEY_ID }}
+          SOCRATA_API_KEY_SECRET: ${{ secrets.SOCRATA_API_KEY_SECRET }}
         run: |
           python3 update_data.py --days 7
 

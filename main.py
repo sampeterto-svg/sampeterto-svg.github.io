@@ -29,6 +29,9 @@ CENSUS_API = "https://data.transportation.gov/resource/az4n-8mr2.json"
 HEADERS = {"User-Agent": "fmcsa-dashboard-updater/1.0"}
 if os.environ.get("SOCRATA_APP_TOKEN"):
     HEADERS["X-App-Token"] = os.environ["SOCRATA_APP_TOKEN"]
+AUTH = None
+if os.environ.get("SOCRATA_API_KEY_ID") and os.environ.get("SOCRATA_API_KEY_SECRET"):
+    AUTH = (os.environ["SOCRATA_API_KEY_ID"], os.environ["SOCRATA_API_KEY_SECRET"])
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 import time
 
@@ -37,7 +40,7 @@ def get_with_retry(params: dict, tries: int = 5) -> requests.Response:
     """GET the census API, retrying on rate limits and server errors."""
     last: requests.Response | None = None
     for attempt in range(1, tries + 1):
-        last = requests.get(CENSUS_API, params=params, headers=HEADERS, timeout=90)
+        last = requests.get(CENSUS_API, params=params, headers=HEADERS, auth=AUTH, timeout=90)
         if last.status_code not in RETRY_STATUSES:
             last.raise_for_status()
             return last
