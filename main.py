@@ -96,16 +96,7 @@ def enrich_emails(usdots: list[str], batch_size: int = 100) -> dict[str, str]:
             for d in (resp.json() or []):
                 result[str(d.get("dot_number"))] = d.get("email_address") or ""
         except Exception as e:
-            print(f"Batch email lookup failed ({e}); falling back per USDOT", file=sys.stderr)
-            for u in chunk:
-                try:
-                    r = requests.get(f"{CENSUS_API}?$where=dot_number=%27{u}%27", headers=HEADERS, timeout=20)
-                    if r.status_code == 200:
-                        data = r.json()
-                        if data:
-                            result[u] = data[0].get("email_address") or ""
-                except Exception:
-                    pass
+            print(f"Batch email lookup failed ({e}); skipping this batch", file=sys.stderr)
     return result
 
 
