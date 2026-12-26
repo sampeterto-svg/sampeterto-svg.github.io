@@ -14,6 +14,7 @@ import io
 import json
 import re
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 
 import requests
@@ -27,7 +28,7 @@ LICENSE_TYPES = {
     "cbCashBuyer": "Cash Buyer",
     "cbProcessorCashBuyer": "Processor Cash Buyer",
 }
-SOURCE = "California CDFA Market Enforcement licensee list (retrieved 2026-12-21)"
+SOURCE = f"California CDFA Market Enforcement licensee list (retrieved {date.today().isoformat()})"
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "site" / "data" if (ROOT / "site" / "data").is_dir() else ROOT / "data"
 
@@ -100,6 +101,9 @@ def is_junk(row: dict) -> bool:
 def main() -> None:
     cdfa = fetch_cdfa()
     print(f"CDFA rows: {len(cdfa)}")
+    if not cdfa:
+        print("No CDFA rows returned. Keeping existing shipper data unchanged.")
+        return
 
     existing: list[dict] = []
     for i in (1, 2):

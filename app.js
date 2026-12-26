@@ -142,21 +142,33 @@ function applyFilters() {
   renderTable();
 }
 
+const CACHE_BUST = () => '?_=' + Date.now();
+
 async function loadData(name) {
   if (name === 'carriers') {
-    const r = await fetch('data/carriers.json');
+    const r = await fetch('data/carriers.json' + CACHE_BUST(), { cache: 'no-store' });
     return r.json();
   }
   if (name === 'brokers') {
-    const r = await fetch('data/brokers.json');
+    const r = await fetch('data/brokers.json' + CACHE_BUST(), { cache: 'no-store' });
     return r.json();
   }
   if (name === 'shippers') {
     const files = ['shippers1.json', 'shippers2.json', 'shippers3.json', 'shippers4.json'];
-    const parts = await Promise.all(files.map(f => fetch('data/' + f).then(x => x.json())));
+    const parts = await Promise.all(files.map(f => fetch('data/' + f + CACHE_BUST(), { cache: 'no-store' }).then(x => x.json())));
     return parts.flat();
   }
   return [];
+}
+
+async function loadLastUpdated() {
+  try {
+    const r = await fetch('data/last-updated.json' + CACHE_BUST(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    const el = document.getElementById('lastUpdated');
+    if (el) el.textContent = 'Last updated: ' + (d.updated || d.date || '');
+  } catch (e) { /* ignore */ }
 }
 
 function renderTable() {
@@ -252,6 +264,7 @@ function copyRecord() {
 async function initDataset(name) {
   state.dataset = name;
   state.data = await loadData(name);
+  loadLastUpdated();
   applyFilters();
   document.getElementById('detail').innerHTML = 'Select a row to see full details.';
 }
@@ -282,6 +295,12 @@ document.getElementById('lookupBtn').addEventListener('click', async () => {
     status.textContent = 'Loaded from FMCSA Census.';
   } catch (e) {
     status.textContent = 'Lookup failed: ' + e.message;
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    initDataset(state.dataset);
   }
 });
 

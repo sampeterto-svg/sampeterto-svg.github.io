@@ -10,15 +10,33 @@ Usage:
 import argparse
 import json
 import sys
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
 import requests
 
 CENSUS_API = "https://data.transportation.gov/resource/az4n-8mr2.json"
+HEADERS = {"User-Agent": "fmcsa-dashboard-updater/1.0"}
+RETRY_STATUSES = {429, 500, 502, 503, 504}
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "site" / "data" if (ROOT / "site" / "data").is_dir() else ROOT / "data"
 PAGE_SIZE = 5000
+
+
+def get_with_retry(params: dict, tries: int = 5) -> requests.Response:
+    """GET the census API, retrying on rate limits and server errors."""
+    last: requests.Response | None = None
+    for attempt in range(1, tries + 1):
+        last = requests.get(CENSUS_API, params=params, headers=HEADERS, timeout=90)
+        if last.status_code not in RETRY_STATUSES:
+            last.raise_for_status()
+            return last
+        wait = int(last.headers.get("Retry-After") or 0) or min(60, 5 * 2 ** (attempt - 1))
+        print(f"Census API returned {last.status_code}; retry {attempt}/{tries} in {wait}s", file=sys.stderr)
+        time.sleep(wait)
+    last.raise_for_status()
+    return last
 
 
 def fetch_recent(cutoff: str, extra_where: str = "") -> list[dict]:
@@ -32,11 +50,9 @@ def fetch_recent(cutoff: str, extra_where: str = "") -> list[dict]:
             "$where": where,
             "$limit": PAGE_SIZE,
             "$offset": offset,
-            "$order": "add_date DESC",
+            "$order": "add_date DESC,dot_number ASC",
         }
-        resp = requests.get(CENSUS_API, params=params, timeout=90)
-        resp.raise_for_status()
-        batch = resp.json()
+        batch = get_with_retry(params).json()
         rows.extend(batch)
         if len(batch) < PAGE_SIZE:
             break
@@ -156,6 +172,8 @@ def merge_rows(existing: list[dict], new_rows: list[dict], key: str = "usdot") -
 
 
 def load_json(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
@@ -167,7 +185,7 @@ def save_json(path: Path, data: list[dict]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Update dashboard data from FMCSA census.")
-    parser.add_argument("--days", type=int, default=2, help="How many days back to fetch (default 2).")
+    parser.add_argument("--days", type=int, default=7, help="How many days back to fetch (default 7).")
     args = parser.parse_args()
 
     today = date.today()
@@ -177,6 +195,9 @@ def main() -> None:
     print(f"Fetching FMCSA census records with add_date >= {cutoff}", file=sys.stderr)
     census = fetch_recent(cutoff)
     print(f"Got {len(census)} census records", file=sys.stderr)
+    if not census:
+        print("No census records returned. Keeping existing data unchanged.", file=sys.stderr)
+        return
 
     carriers_new = [map_carrier(d, today_str) for d in census if d.get("dot_number")]
     brokers_new = [map_broker(d, today_str) for d in census if d.get("dot_number") and "B" in (d.get("carship") or "")]

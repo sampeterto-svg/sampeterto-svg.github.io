@@ -8,9 +8,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: daily-fmcsa
+  cancel-in-progress: false
+
 jobs:
-  scrape:
+  update:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,23 +29,46 @@ jobs:
         run: pip install pypdf requests
 
       - name: Run scraper
+        continue-on-error: true
         run: |
-          python3 main.py --type REGISTER --no-sheet --csv daily.csv
+          python3 main.py --type REGISTER --no-sheet --csv daily.csv --enrich-email
 
-      - name: Update dashboard data (carriers and brokers)
+      - name: Update carriers and brokers
+        continue-on-error: true
         run: |
-          python3 update_data.py --days 2
+          python3 update_data.py --days 7
 
-      - name: Commit CSV and dashboard data
+      - name: Update California shippers
+        continue-on-error: true
+        run: |
+          python3 add_ca_shippers.py
+
+      - name: Write last-updated timestamp
+        run: |
+          python3 -c "import json,datetime; json.dump({'updated': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'date': datetime.date.today().isoformat()}, open('data/last-updated.json','w'))"
+
+      - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add daily.csv data/carriers.json data/brokers.json
-          git diff --cached --quiet || git commit -m "Daily update: FMCSA carriers and brokers"
+          if [ -f daily.csv ]; then git add daily.csv; fi
+          git add data/carriers.json data/brokers.json data/shippers1.json data/shippers2.json data/shippers3.json data/shippers4.json data/last-updated.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "Daily update: FMCSA carriers, brokers and shippers"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push
 
       - name: Trigger Apps Script webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.APPS_SCRIPT_WEBHOOK_URL }}
         run: |
-          curl -X POST "${{ secrets.APPS_SCRIPT_WEBHOOK_URL }}" \
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "APPS_SCRIPT_WEBHOOK_URL secret is not set. Skipping webhook."
+            exit 0
+          fi
+          curl -fsS -X POST "$WEBHOOK_URL" \
             -H "Content-Type: application/json" \
             -d '{"source": "github-actions"}'
