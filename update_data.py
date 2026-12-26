@@ -8,6 +8,8 @@ Usage:
 """
 
 import argparse
+import csv
+import io
 import json
 import os
 import sys
@@ -17,53 +19,45 @@ from pathlib import Path
 
 import requests
 
-CENSUS_API = "https://data.transportation.gov/resource/az4n-8mr2.json"
-HEADERS = {"User-Agent": "fmcsa-dashboard-updater/1.0"}
+CENSUS_EXPORT_URL = "https://data.transportation.gov/api/v3/views/az4n-8mr2/export.csv"
+HEADERS = {"User-Agent": "fmcsa-dashboard-updater/1.0", "Accept": "text/csv"}
 if os.environ.get("SOCRATA_APP_TOKEN"):
     HEADERS["X-App-Token"] = os.environ["SOCRATA_APP_TOKEN"]
 AUTH = None
 if os.environ.get("SOCRATA_API_KEY_ID") and os.environ.get("SOCRATA_API_KEY_SECRET"):
     AUTH = (os.environ["SOCRATA_API_KEY_ID"], os.environ["SOCRATA_API_KEY_SECRET"])
 RETRY_STATUSES = {429, 500, 502, 503, 504}
-ROOT = Path(__file__).resolve().parent
-DATA_DIR = ROOT / "site" / "data" if (ROOT / "site" / "data").is_dir() else ROOT / "data"
-PAGE_SIZE = 5000
+import time
 
 
-def get_with_retry(params: dict, tries: int = 5) -> requests.Response:
-    """GET the census API, retrying on rate limits and server errors."""
-    last: requests.Response | None = None
+def census_csv(query: str, tries: int = 3, timeout: int = 240) -> list[dict]:
+    """Run a SoQL query on the census export endpoint and return rows (lowercase keys)."""
+    last_err: Exception | None = None
     for attempt in range(1, tries + 1):
-        last = requests.get(CENSUS_API, params=params, headers=HEADERS, auth=AUTH, timeout=90)
-        if last.status_code not in RETRY_STATUSES:
-            last.raise_for_status()
-            return last
-        wait = int(last.headers.get("Retry-After") or 0) or min(20, 5 * 2 ** (attempt - 1))
-        print(f"Census API returned {last.status_code}; retry {attempt}/{tries} in {wait}s", file=sys.stderr)
-        time.sleep(wait)
-    last.raise_for_status()
-    return last
+        try:
+            resp = requests.get(CENSUS_EXPORT_URL, params={"query": query}, headers=HEADERS, auth=AUTH, timeout=timeout)
+            if resp.status_code in RETRY_STATUSES:
+                wait = int(resp.headers.get("Retry-After") or 0) or min(20, 5 * 2 ** (attempt - 1))
+                print(f"Census API returned {resp.status_code}; retry {attempt}/{tries} in {wait}s", file=sys.stderr)
+                time.sleep(wait)
+                continue
+            resp.raise_for_status()
+            reader = csv.DictReader(io.StringIO(resp.text))
+            return [{(k or "").strip().lower(): v for k, v in row.items()} for row in reader]
+        except requests.RequestException as e:
+            last_err = e
+            wait = min(20, 5 * 2 ** (attempt - 1))
+            print(f"Census API error ({e}); retry {attempt}/{tries} in {wait}s", file=sys.stderr)
+            time.sleep(wait)
+    raise last_err if last_err else RuntimeError("Census API request failed")
 
 
 def fetch_recent(cutoff: str, extra_where: str = "") -> list[dict]:
     where = f"add_date >= '{cutoff}'"
     if extra_where:
         where += f" AND {extra_where}"
-    rows: list[dict] = []
-    offset = 0
-    while True:
-        params = {
-            "$where": where,
-            "$limit": PAGE_SIZE,
-            "$offset": offset,
-            "$order": "add_date DESC,dot_number ASC",
-        }
-        batch = get_with_retry(params).json()
-        rows.extend(batch)
-        if len(batch) < PAGE_SIZE:
-            break
-        offset += PAGE_SIZE
-    return rows
+    query = f"SELECT * WHERE {where}"
+    return census_csv(query, tries=3, timeout=240)
 
 
 def cargo_list(d: dict) -> list[str]:
