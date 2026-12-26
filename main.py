@@ -38,7 +38,7 @@ def get_with_retry(params: dict, tries: int = 5) -> requests.Response:
         if last.status_code not in RETRY_STATUSES:
             last.raise_for_status()
             return last
-        wait = int(last.headers.get("Retry-After") or 0) or min(60, 5 * 2 ** (attempt - 1))
+        wait = int(last.headers.get("Retry-After") or 0) or min(20, 5 * 2 ** (attempt - 1))
         print(f"Census API returned {last.status_code}; retry {attempt}/{tries} in {wait}s", file=sys.stderr)
         time.sleep(wait)
     last.raise_for_status()
@@ -84,7 +84,7 @@ def extract_carriers(pdf_path: Path, publish_date: str) -> list[dict]:
     return rows
 
 
-def enrich_emails(usdots: list[str], batch_size: int = 50) -> dict[str, str]:
+def enrich_emails(usdots: list[str], batch_size: int = 100) -> dict[str, str]:
     """Fetch emails for many USDOTs in batched census queries."""
     result: dict[str, str] = {u: "" for u in usdots}
     unique = list(dict.fromkeys(u for u in usdots if u))
@@ -92,7 +92,7 @@ def enrich_emails(usdots: list[str], batch_size: int = 50) -> dict[str, str]:
         chunk = unique[i:i + batch_size]
         ids = ",".join(f"'{u}'" for u in chunk)
         try:
-            resp = get_with_retry({"$where": f"dot_number IN ({ids})", "$select": "dot_number,email_address", "$limit": len(chunk)})
+            resp = get_with_retry({"$where": f"dot_number IN ({ids})", "$select": "dot_number,email_address", "$limit": len(chunk)}, tries=3)
             for d in (resp.json() or []):
                 result[str(d.get("dot_number"))] = d.get("email_address") or ""
         except Exception as e:

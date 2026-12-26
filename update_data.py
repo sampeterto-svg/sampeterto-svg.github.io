@@ -32,7 +32,7 @@ def get_with_retry(params: dict, tries: int = 5) -> requests.Response:
         if last.status_code not in RETRY_STATUSES:
             last.raise_for_status()
             return last
-        wait = int(last.headers.get("Retry-After") or 0) or min(60, 5 * 2 ** (attempt - 1))
+        wait = int(last.headers.get("Retry-After") or 0) or min(20, 5 * 2 ** (attempt - 1))
         print(f"Census API returned {last.status_code}; retry {attempt}/{tries} in {wait}s", file=sys.stderr)
         time.sleep(wait)
     last.raise_for_status()

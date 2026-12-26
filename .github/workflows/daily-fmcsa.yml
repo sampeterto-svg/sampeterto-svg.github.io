@@ -31,7 +31,9 @@ jobs:
       - name: Run scraper
         continue-on-error: true
         run: |
-          python3 main.py --type REGISTER --no-sheet --csv daily.csv --enrich-email
+          FROM=$(date -u -d '2 days ago' +%F)
+          TO=$(date -u +%F)
+          python3 main.py --type REGISTER --no-sheet --csv daily.csv --from-date "$FROM" --to-date "$TO" --enrich-email
 
       - name: Update carriers and brokers
         continue-on-error: true
