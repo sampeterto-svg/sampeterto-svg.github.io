@@ -98,7 +98,7 @@ def extract_carriers(pdf_path: Path, publish_date: str) -> list[dict]:
     return rows
 
 
-def enrich_emails(usdots: list[str], batch_size: int = 100) -> dict[str, str]:
+def enrich_emails(usdots: list[str], batch_size: int = 50) -> dict[str, str]:
     """Fetch emails for many USDOTs in batched census queries."""
     result: dict[str, str] = {u: "" for u in usdots}
     unique = list(dict.fromkeys(u for u in usdots if u))

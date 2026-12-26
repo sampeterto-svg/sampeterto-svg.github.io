@@ -27,6 +27,8 @@ AUTH = None
 if os.environ.get("SOCRATA_API_KEY_ID") and os.environ.get("SOCRATA_API_KEY_SECRET"):
     AUTH = (os.environ["SOCRATA_API_KEY_ID"], os.environ["SOCRATA_API_KEY_SECRET"])
 RETRY_STATUSES = {429, 500, 502, 503, 504}
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "site" / "data" if (ROOT / "site" / "data").is_dir() else ROOT / "data"
 import time
 
 
