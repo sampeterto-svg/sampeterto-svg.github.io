@@ -102,25 +102,52 @@ def extract_carriers(pdf_path: Path, publish_date: str) -> list[dict]:
     return rows
 
 
-def enrich_emails(usdots: list[str], batch_size: int = 50) -> dict[str, str]:
-    """Fetch emails for many USDOTs in batched census queries."""
+def load_previous_emails(csv_path: str | None) -> dict[str, str]:
+    """USDOT -> email from the existing daily.csv, so old rows keep their emails."""
+    out: dict[str, str] = {}
+    if not csv_path or not Path(csv_path).exists():
+        return out
+    try:
+        with open(csv_path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                usdot = (r.get("usdot_number") or "").strip()
+                mail = (r.get("email") or "").strip()
+                if usdot and mail:
+                    out[usdot] = mail
+    except OSError as e:
+        print(f"Could not read previous daily.csv ({e}); starting fresh", file=sys.stderr)
+    return out
+
+
+def enrich_emails(usdots: list[str], batch_size: int = 100) -> dict[str, str]:
+    """Fetch emails for the missing USDOTs in batched census queries."""
     result: dict[str, str] = {u: "" for u in usdots}
     unique = list(dict.fromkeys(u for u in usdots if u))
-    for i in range(0, len(unique), batch_size):
-        chunk = unique[i:i + batch_size]
+
+    def fetch(chunk: list[str]) -> list[dict]:
         ids = ",".join(f"'{u}'" for u in chunk)
         query = f"SELECT dot_number, email_address WHERE dot_number IN ({ids})"
         try:
-            rows = census_csv(query, tries=2, timeout=150)
+            return census_csv(query, tries=2, timeout=200)
+        except requests.HTTPError as e:
+            if e.response is not None and e.response.status_code == 400 and len(chunk) > 10:
+                # URL too long for the export endpoint: split the batch in half.
+                mid = len(chunk) // 2
+                return fetch(chunk[:mid]) + fetch(chunk[mid:])
+            raise
+
+    for i in range(0, len(unique), batch_size):
+        chunk = unique[i:i + batch_size]
+        try:
+            rows = fetch(chunk)
             for d in rows:
                 result[str(d.get("dot_number"))] = (d.get("email_address") or "").strip()
         except Exception as e:
             print(f"Batch email lookup failed ({e}); trying smaller batches", file=sys.stderr)
             for j in range(0, len(chunk), 25):
                 sub = chunk[j:j + 25]
-                sub_ids = ",".join(f"'{u}'" for u in sub)
                 try:
-                    rows = census_csv(f"SELECT dot_number, email_address WHERE dot_number IN ({sub_ids})", tries=2, timeout=150)
+                    rows = fetch(sub)
                     for d in rows:
                         result[str(d.get("dot_number"))] = (d.get("email_address") or "").strip()
                 except Exception as e2:
@@ -225,10 +252,17 @@ def main() -> None:
         print(f"  extracted {len(rows)} carriers", file=sys.stderr)
 
     if args.enrich_email and all_rows:
-        print(f"Enriching emails for {len(all_rows)} carriers...", file=sys.stderr)
-        email_map = enrich_emails([r["usdot"] for r in all_rows])
+        previous = load_previous_emails(args.csv_path)
         for r in all_rows:
-            r["email"] = email_map.get(r["usdot"], "")
+            r["email"] = previous.get(r["usdot"], "")
+        known = {r["usdot"] for r in all_rows if r.get("email")}
+        missing = [r["usdot"] for r in all_rows if not r.get("email")]
+        print(f"Enriching emails for {len(missing)} of {len(all_rows)} carriers (rest already known)...", file=sys.stderr)
+        if missing:
+            email_map = enrich_emails(missing)
+            for r in all_rows:
+                if not r.get("email") and r["usdot"] not in known:
+                    r["email"] = email_map.get(r["usdot"], "")
         print(f"Enriched {sum(1 for r in all_rows if r.get('email'))} emails", file=sys.stderr)
 
     if args.csv_path:
