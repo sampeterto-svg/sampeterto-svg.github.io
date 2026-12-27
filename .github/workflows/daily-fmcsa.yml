@@ -2,7 +2,7 @@ name: Daily FMCSA Publications
 
 on:
   schedule:
-    - cron: "0 8 * * *"
+    - cron: "0 14 * * *"
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
           SOCRATA_API_KEY_ID: ${{ secrets.SOCRATA_API_KEY_ID }}
           SOCRATA_API_KEY_SECRET: ${{ secrets.SOCRATA_API_KEY_SECRET }}
         run: |
-          FROM=$(date -u -d '2 days ago' +%F)
+          FROM=$(date -u -d '6 days ago' +%F)
           TO=$(date -u +%F)
           python3 main.py --type REGISTER --no-sheet --csv daily.csv --from-date "$FROM" --to-date "$TO" --enrich-email
 
@@ -55,14 +55,14 @@ jobs:
 
       - name: Write last-updated timestamp
         run: |
-          python3 -c "import json,datetime; json.dump({'updated': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'date': datetime.date.today().isoformat()}, open('data/last-updated.json','w'))"
+          python3 -c "import json,datetime; json.dump({'updated': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'date': datetime.date.today().isoformat()}, open('site/data/last-updated.json','w'))"
 
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if [ -f daily.csv ]; then git add daily.csv; fi
-          git add data/carriers.json data/brokers.json data/shippers1.json data/shippers2.json data/shippers3.json data/shippers4.json data/last-updated.json
+          git add site/data/carriers.json site/data/brokers.json site/data/shippers1.json site/data/shippers2.json site/data/shippers3.json site/data/shippers4.json site/data/last-updated.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0

@@ -84,17 +84,21 @@ def download_pdf(url: str, dest: Path) -> None:
 
 def extract_carriers(pdf_path: Path, publish_date: str) -> list[dict]:
     reader = PdfReader(str(pdf_path))
-    text = ""
-    for page in reader.pages:
-        text += page.extract_text() or ""
-    matches = re.findall(r"(\d{6,})\s+([A-Z][A-Z0-9 &'.\-]+?)\s+\d{2}/\d{2}/\d{4}", text)
+    try:
+        text = "\n".join((page.extract_text(extraction_mode="layout") or "") for page in reader.pages)
+    except TypeError:  # older pypdf without layout mode
+        text = "\n".join((page.extract_text() or "") for page in reader.pages)
+    # Layout mode keeps one row per line: USDOT, name, filing date.
+    matches = re.findall(r"(?m)^\s*(\d{1,8})\s+(.{2,60}?)\s{2,}\d{2}/\d{2}/\d{4}\b", text)
+    if not matches:
+        matches = re.findall(r"(\d{6,})\s+([A-Z][A-Z0-9 &'.\-]+?)\s+\d{2}/\d{2}/\d{4}", text)
     seen = set()
     rows = []
     for usdot, name in matches:
         if usdot in seen:
             continue
         seen.add(usdot)
-        rows.append({"date": publish_date, "usdot": usdot, "legal_name": name.strip()})
+        rows.append({"date": publish_date, "usdot": usdot, "legal_name": " ".join(name.split())})
     return rows
 
 
